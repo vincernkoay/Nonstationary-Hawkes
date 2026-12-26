@@ -36,7 +36,7 @@ Scores divide the full point-process log likelihood by event count. Time is meas
 The model combines a recurring UTC background rate with exponentially decaying excitation from earlier arrivals.
 
 $$
-\\lambda(t) = \\mu_{b(t)} + \\eta \\sum_{t_i < t} \\beta e^{-\\beta(t-t_i)}
+\lambda(t) = \mu_{b(t)} + \eta \sum_{t_i < t} \beta e^{-\beta(t-t_i)}
 $$
 
 One or 24 bins determine the background. Setting the branching ratio to zero gives the Poisson controls. [The estimator](model.py) evaluates the event history in linear time for each decay candidate, optimizes the other parameters with analytic gradients, and selects decay on training likelihood alone. State crosses hourly boundaries and resets at UTC midnight.
