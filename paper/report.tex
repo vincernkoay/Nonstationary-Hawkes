@@ -1,0 +1,168 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{mathpazo}
+\usepackage[scaled=.91]{helvet}
+\usepackage{amsmath,graphicx,booktabs,xcolor,fancyhdr,microtype}
+\usepackage[margin=20mm,top=24mm,bottom=23mm,headheight=15pt,headsep=17pt,footskip=31pt]{geometry}
+\definecolor{ink}{HTML}{133453}
+\definecolor{body}{HTML}{21374A}
+\definecolor{teal}{HTML}{00796F}
+\definecolor{muted}{HTML}{496478}
+\definecolor{rust}{HTML}{B24529}
+\definecolor{line}{HTML}{B9CACF}
+\usepackage[colorlinks=true,urlcolor=teal,linkcolor=teal,pdftitle={Non-stationary Hawkes processes in financial markets},pdfauthor={vincernkoay}]{hyperref}
+\newcommand{\repo}[2]{\href{https://github.com/vincernkoay/nonstationary-hawkes/#1}{#2}}
+\newcommand{\tagline}[1]{{\sffamily\bfseries\fontsize{8.5}{10}\selectfont\color{teal}\textls[105]{#1}}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\tagline{MARKET MICROSTRUCTURE}}
+\fancyhead[R]{\sffamily\small\color{muted} ETH/BTC \quad / \quad January 2024}
+\fancyfoot[L]{\sffamily\small\repo{}{vincernkoay / nonstationary-hawkes}}
+\fancyfoot[R]{\sffamily\small\color{muted}Research note \quad / \quad \textbf{\thepage}\enspace of 6}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{line}\leaders\hrule height .5pt\hfill}}
+\renewcommand{\footrule}{\hbox to\headwidth{\color{line}\leaders\hrule height .5pt\hfill}\vskip 6pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
+\linespread{1.08}
+\newcommand{\titleline}[1]{{\fontsize{26}{30}\selectfont\color{ink}#1\par}}
+\newcommand{\start}[3]{\newpage\pdfbookmark[1]{#2}{s\thepage}\tagline{#1}\par\titleline{#2}\vspace{2pt}{\large\color{muted}#3\par}\vspace{5pt}}
+\newcommand{\sub}[1]{\par\vspace{6pt}{\sffamily\bfseries\large\color{ink}#1\par}\nopagebreak}
+\newcommand{\ex}[2]{\par{\sffamily\small\color{muted}\textbf{\color{teal}#1}\enspace #2\par}}
+\newcommand{\panel}[1]{\par\includegraphics[width=\linewidth]{../figures/#1.pdf}\par}
+\newcommand{\source}[1]{\vfill{\sffamily\footnotesize\color{muted}#1\par}}
+\newcommand{\dat}[1]{\repo{blob/main/results/#1.csv}{#1.csv}}
+\newcommand{\tab}[1]{\sffamily\small\renewcommand{\arraystretch}{1.18}\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}#1@{}}}
+\newcommand{\finish}{\end{tabular*}\par}
+\raggedbottom
+\begin{document}\color{body}
+\pdfbookmark[1]{Main findings}{main}
+\titleline{Non-stationary Hawkes processes\\in financial markets}
+{\large\color{muted}Does the hour of day help explain when trades arrive, once we account for the tendency of trades to arrive in bursts?\par}
+\vspace{2pt}
+\textbf{A small improvement, concentrated on weekdays.} On 943,475 events from 11--31 January, an hourly background rate improved the Hawkes log likelihood by 5.04 nats per 1,000 events. It won on 13 of 21 days. Both models still assigned too little probability to very short waits.
+\panel{daily}
+\ex{Figure 1}{Each bar compares the same day's event stream under two models fitted on 1--7 January. Teal favors the hourly baseline. Rust favors the constant baseline. Shading marks weekends.}
+\vspace{5pt}\sub{Held-out log likelihood per event}
+Scores use natural logarithms and seconds. Higher is better. Each column divides total log likelihood by total events, so busier days carry more weight.
+
+{\tab{lrr}
+\toprule
+Model & 8--10 Jan \quad 251,016 events & 11--31 Jan \quad 943,475 events\\\midrule
+Constant Poisson &$-1.37779$&$-1.70649$\\
+Hourly Poisson &$-1.41308$&$-1.71086$\\
+Constant Hawkes &$-0.01633$&$-0.18198$\\
+\textbf{Hourly Hawkes} &$\mathbf{-0.01239}$&$\mathbf{-0.17695}$\\\bottomrule
+\finish}
+The largest gain comes from modeling clustering. In the longer window, adding self-excitation to a constant Poisson process gained 1.525 nats per event. Allowing the background rate to vary by hour added just 0.00504.
+\sub{Scope}
+This study models event timing on one venue. The weekend pattern emerged after examining daily scores and needs an independent test.\par
+\source{Binance spot aggregate trades \quad / \quad \dat{scores} \quad \dat{daily} \quad \dat{paired}}
+\start{01 \quad SAMPLE}{What counts as an event?}{One event marks a millisecond with at least one ETH/BTC aggregate trade on Binance. Multiple records in the same millisecond count once.}
+The January archive contains 1,645,311 aggregate-trade records. Collapsing ties leaves 1,417,735 distinct times, a 13.83\% reduction. This choice avoids inventing an order within ties. It also discards information about the size and multiplicity of bursts. Price, quantity and trade direction do not enter the model.
+\panel{activity}
+\ex{Figure 2}{Counts by UTC hour and date on a logarithmic color scale. Darker cells indicate more occupied milliseconds. The outlined cell accounts for 81.9\% of the training week's noon-hour events.}
+\sub{A single hour can look like a recurring pattern}
+On 3 January, 24,206 events occurred between 12:00 and 13:00 UTC. The median for that hour across the seven training days was 996. An hourly Poisson model averages those seven counts and carries the spike into its forecast for every later noon.
+
+{\tab{lrrr}
+\toprule
+Window & Events & Median gap & Gaps below 100 ms\\\midrule
+1--7 Jan \quad Training & 223,244 & 300 ms & 40.94\%\\
+8--10 Jan \quad Initial test & 251,016 & 131 ms & 46.67\%\\
+11--31 Jan \quad Extension & 943,475 & 140 ms & 47.38\%\\\bottomrule
+\finish}
+\sub{One fit, two chronological checks}
+The first comparison used ten days. The remaining three weeks were added after the initial results were examined. All four sets of parameters stayed fixed. Within each test day, earlier arrivals update the model state before the next arrival is scored. All times are UTC and gaps in the table exclude midnight boundaries.
+
+The longer window includes much quieter days than the initial test. This makes it possible to check whether a gain persists beyond three unusually active sessions.
+\source{Source \quad \href{https://github.com/binance/binance-public-data}{Binance Public Data} \quad / \quad \dat{manifest} \quad \dat{hourly} \quad \dat{gaps}}
+\start{02 \quad ESTIMATION}{Separating clock time from recent history}{The baseline captures a recurring daily pattern. Each arrival adds a temporary increase in intensity that decays exponentially.}
+Let $t_i$ denote seconds since midnight and $b(t)$ the current bin. A day has duration $T=86{,}400$ seconds and $K$ equal bins of width $w=T/K$. The conditional event rate, in events per second, is
+\[
+ \lambda(t\mid\mathcal H_{t^-})=\mu_{b(t)}
+     +\eta\sum_{t_i<t}\beta e^{-\beta(t-t_i)}.
+\]
+Setting $\eta=0$ gives Poisson arrivals. Setting $K=1$ fixes the baseline. With $K=24$, each hour has its own rate shared across dates. Only the background changes with clock time. The branching ratio $\eta$ and decay rate $\beta$ stay fixed. Both Hawkes fits start each day with empty history, so even the constant model has a startup transient.
+\panel{baselines}
+\ex{Figure 3}{Background rates fitted to 1--7 January. The panels use different vertical scales. The noon peak is much smaller when recent trades can explain part of the observed activity.}
+\sub{Likelihood and computation}
+For each day the log likelihood includes the exposure after the final arrival,
+\[
+ \ell=\sum_i\log(\mu_{b(t_i)}+\eta h_i)
+      - w\sum_{k=1}^K\mu_k
+      - \eta\sum_i\bigl[1-e^{-\beta(T-t_i)}\bigr].
+\]
+The pre-event history satisfies $h_1=0$ and $h_i=(h_{i-1}+\beta)e^{-\beta(t_i-t_{i-1})}$. Computing it once per decay candidate takes linear time and storage in event count. For fixed $\beta$ the objective is concave in the rates and $\eta$. L-BFGS-B uses analytic gradients, $\mu_k\geq10^{-9}$ and $0\leq\eta\leq0.999$.
+
+Each fit maximizes summed training likelihood over $\beta\in\{0.01,0.1,1,10,100\}$ per second. Both select 10, a half-life of 69 ms. Estimated $\eta$ is 0.503 for the constant fit and 0.499 for the hourly fit. This offspring mean describes the fitted model. It cannot establish causality between trades.
+\source{Method \quad \repo{blob/main/model.py}{model.py} \quad / \quad \dat{rates} \quad \dat{scores}}
+\start{03 \quad DIAGNOSTICS}{The model misses short waits}{The hourly model earns a slightly higher likelihood, yet the two Hawkes specifications make almost identical timing errors.}
+Following Brown et al.\ (2002), integrate the fitted rate over each completed wait to obtain $z_i=\int_{t_{i-1}}^{t_i}\lambda(s)\,ds$. Under a correctly specified continuous conditional intensity, the rescaled waits should behave as independent unit exponentials. For the first event, start at midnight. Include the censored final gap in the likelihood only.
+\panel{calibration}
+\ex{Figure 4}{Vertical distance between the empirical and fitted cumulative probabilities, evaluated at 99 sample quantiles. A calibrated distribution follows zero. The curves nearly coincide.}
+\sub{One threshold makes the discrepancy concrete}
+The model implies $\Pr(z\leq 0.1)=1-e^{-0.1}=9.52\%$. For the hourly Hawkes model, \textbf{20.91\%} of extension waits fell below that threshold. All 21 dates exceeded 9.52\%, even the day with the fewest events. A larger share of very short rescaled waits means arrivals often come sooner than the fitted intensity anticipates.
+
+{\tab{llrrrr}
+\toprule
+Hawkes baseline & Window & Mean $z$ & $z\leq0.1$ & KS distance & Lag-one corr.\\\midrule
+Constant & 8--10 Jan & 0.692 & 16.71\% & 0.1688 & 0.148\\
+Hourly & 8--10 Jan & 0.690 & 16.77\% & 0.1694 & 0.146\\
+Constant & 11--31 Jan & 0.856 & 20.85\% & 0.1156 & 0.206\\
+Hourly & 11--31 Jan & 0.855 & 20.91\% & 0.1163 & 0.206\\\bottomrule
+\finish}
+\sub{Why the metrics disagree}
+Log likelihood rewards high intensity at observed arrivals and charges for expected events over the entire observation period. The Kolmogorov--Smirnov distance measures the largest absolute difference between two cumulative distributions. The hourly model improves the former while slightly increasing the latter in both windows.
+
+Positive correlation between adjacent residuals also persists within days. This dependence and millisecond rounding weaken the usual independent-sample assumptions, so the table reports descriptive distances without nominal KS significance levels.
+\source{Evidence \quad \dat{quantiles} \quad \dat{scores} \quad \dat{daily}}
+\start{04 \quad ROBUSTNESS}{Which results survive a change in design?}{The longer window favors the hourly model across all seven specifications below. The initial result is sensitive to the decay grid.}
+\sub{Resolution and kernel choice}
+For each row, refit both Hawkes models on 1--7 January. Coarser resolutions retain one timestamp per occupied interval at its left edge. The columns on the right report hourly minus constant log likelihood in nats per 1,000 events.
+
+{\tab{llrrrr}
+\toprule
+Resolution & Decay grid & Constant $\beta$ & Hourly $\beta$ & 8--10 Jan & 11--31 Jan\\\midrule
+1 ms & Default & 10 & 10 & $+3.94$ & $+5.04$\\
+5 ms & Default & 10 & 10 & $+4.12$ & $+5.83$\\
+10 ms & Default & 1 & 1 & $+1.15$ & $+2.06$\\
+50 ms & Default & 1 & 1 & $+1.32$ & $+3.01$\\
+1 ms & Fine & 15 & 15 & $+3.70$ & $+5.26$\\
+1 ms & Fine, omit 15 & 10 & 20 & \textcolor{rust}{$-53.26$} & $+22.68$\\
+1 ms & Fixed at 20 & 20 & 20 & $+3.06$ & $+5.07$\\\bottomrule
+\finish}
+The fine grid adds 2, 5, 15, 20 and 50 per second. Removing 15 makes the two fits select different decays. That row compares two changes at once. Holding both decays at 20 restores the initial gain. Changing resolution also changes the event stream, so compare models \emph{within} each row.
+\sub{One training day at a time}
+Dropping 3 January reduces the fitted noon baseline from 0.289 to 0.158 events per second in the hourly Hawkes model. For hourly Poisson the decline is steeper, from 1.173 to 0.247. With each of the seven training days omitted in turn, the extension gain for hourly Hawkes ranges from 3.10 to 4.62 nats per 1,000 events.
+\sub{Day weighting and sampling uncertainty}
+Equal weighting of the 21 extension days reduces the gain from 5.04 to 3.40 nats per 1,000 events. A paired circular block bootstrap resamples consecutive three-day blocks with replacement, wrapping around the window and retaining each day's event count. Across 10,000 draws the central 95\% of event-weighted gains spans 0.81 to 8.46. This describes sensitivity to the mix of days conditional on the fitted models. It excludes training uncertainty.
+
+After inspecting the daily scores, splitting the extension by calendar day shows a weekday gain of $+7.63$ (12 wins in 15 days) and a weekend loss of $-5.92$ (one win in six). Three weekends are too few to establish a persistent calendar effect.
+\source{Checks \quad \dat{sensitivity} \quad \dat{influence} \quad \dat{bootstrap} \quad \dat{calendar}}
+\start{05 \quad VALIDATION}{What the experiment establishes}{A controlled simulation checks the estimator. The market data pose a harder question because the true generating process is unknown.}
+\sub{Recovering known parameters}
+The cluster representation of Hawkes and Oakes (1974) gives a direct simulator. Draw independent Poisson immigrant counts within each bin and place the immigrants uniformly. Each event generates Poisson($\eta$) children with exponential delays of rate $\beta$. Repeat for descendants, truncating at the session boundary.
+
+Each of 50 replications contains seven independent one-hour sessions with four 15-minute background rates. The fit uses the default grid and selects the true decay of 10 per second in all 50 runs. The table gives means and sample standard deviations across runs.
+
+{\tab{lrrrrr}
+\toprule
+ & $\eta$ & $\mu_1$ & $\mu_2$ & $\mu_3$ & $\mu_4$\\\midrule
+True value & 0.4500 & 0.1500 & 0.2800 & 0.1200 & 0.2000\\
+Mean estimate & 0.4501 & 0.1509 & 0.2807 & 0.1202 & 0.1998\\
+Standard deviation & 0.0072 & 0.0054 & 0.0083 & 0.0046 & 0.0055\\\bottomrule
+\finish}
+The generating model is exactly in the fitted family and its decay lies on the candidate grid. Recovery under those conditions checks the implementation. It says little about omitted effects in a live market.
+\sub{What to test next}
+Hawkes (1971) introduced the self-exciting framework. Bacry, Mastromatteo and Muzy (2015) review its use in market microstructure, including richer kernels and multivariate interactions. The single decay fitted here leaves short waits and serial dependence unexplained. A two-decay model could test whether fast bursts and slower variation require different time scales.
+
+A stronger replication would fix the calendar hypothesis in advance, evaluate on later months and compare rolling fits with a continuous history across midnight. The present evidence concerns event timing on one venue and pair. It cannot establish price predictability or investment returns.
+\sub{Selected references}
+{\small
+Hawkes, A. G. (1971). \href{https://doi.org/10.1093/biomet/58.1.83}{Spectra of some self-exciting and mutually exciting point processes}. \emph{Biometrika}, 58, 83--90.
+
+Hawkes, A. G. and Oakes, D. (1974). \href{https://doi.org/10.2307/3212693}{A cluster process representation of a self-exciting process}. \emph{Journal of Applied Probability}, 11, 493--503.
+
+Brown, E. N. et al. (2002). \href{https://doi.org/10.1162/08997660252741149}{The time-rescaling theorem and its application to neural spike train data analysis}. \emph{Neural Computation}, 14, 325--346.
+
+Bacry, E., Mastromatteo, I. and Muzy, J.-F. (2015). \href{https://doi.org/10.1142/S2382626615500057}{Hawkes processes in finance}. \emph{Market Microstructure and Liquidity}, 1, 1550005.\par}
+\source{Replication \quad \dat{recovery} \quad / \quad \repo{blob/main/docs/references.md}{Practitioner report references} \quad / \quad \repo{tree/main/tests}{Test suite}}
+\end{document}
