@@ -1,0 +1,14 @@
+__pycache__/
+.venv/
+.ipynb_checkpoints/
+*.npz
+*.egg-info/
+.cache/
+build/
+dist/
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+.DS_Store
