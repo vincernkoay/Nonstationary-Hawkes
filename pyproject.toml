@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nonstationary-hawkes"
+version = "1.0.0"
+description = "Intraday baselines and exponential self-excitation in market event data"
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.26", "scipy>=1.12", "matplotlib>=3.8"]
+
+[project.optional-dependencies]
+notebooks = ["jupyterlab>=4"]
+
+[tool.setuptools]
+py-modules = ["model", "fetch", "research", "sensitivity", "figures", "diagnostics"]
