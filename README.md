@@ -88,4 +88,3 @@ The notebooks include executed cells and figures. For an interactive session, ru
 
 [Research discussion guide](docs/interview.md) · [Practitioner reports that informed the figures](docs/references.md) · [Test suite](tests/)
 
-The implementation, analysis and documentation were developed with AI assistance. The code, data provenance and validation checks are available for independent review.
