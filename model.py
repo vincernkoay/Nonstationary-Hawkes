@@ -12,6 +12,7 @@ from numpy.typing import ArrayLike, NDArray
 from scipy.optimize import minimize
 
 
+
 def _positive(value: float, name: str) -> float:
     """Require a finite positive rate or time scale."""
     if not np.isfinite(value) or value <= 0:
