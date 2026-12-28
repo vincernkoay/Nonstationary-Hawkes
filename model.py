@@ -11,6 +11,11 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.optimize import minimize
 
+Array = NDArray[np.float64]
+Indices = NDArray[np.intp]
+DEFAULT_GRID = (0.01, 0.1, 1.0, 10.0, 100.0)
+RATE_FLOOR = 1e-9
+MAX_ETA = 0.999
 
 
 def _positive(value: float, name: str) -> float:
